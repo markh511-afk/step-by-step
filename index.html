@@ -99,6 +99,7 @@ dialog::backdrop{background:#0006}
 @media print{header,.noprint{display:none}body{background:#fff}}
 .ico svg.g{width:66%;height:66%;fill:none;stroke:#fff;stroke-linecap:round;stroke-linejoin:round;stroke-width:3}
 .ico svg.g rect:not([fill]),.ico svg.g circle:not([fill]),.ico svg.g path[d*="z"]:not([fill]){fill:#ffffff40}
+.findIco .ico{width:min(46vw,240px);height:min(46vw,240px);border-radius:52px}
 .prog{display:flex;align-items:center;gap:10px;font-weight:600;margin:0 0 16px}
 .prog i{width:18px;height:18px;border-radius:50%;background:#e6dcc0;display:inline-block}
 .prog i.on{background:var(--orange)}
@@ -340,7 +341,7 @@ function vToday(stu){
  if(pending&&sessions[pending.id]===undefined){const a=appById[pending.app];if(a)h+=`<div class="banner"><span class="row">${icon(a,1)} All done with ${esc(a.name)}? ${pending.voice?'Now ask an adult to check it.':'Tell us how it went.'}</span><span class="row">${pending.voice?'':'<button class="btn sun" data-act="voice">How was it?</button>'}<button class="btn" data-act="rate">Adult check</button><button class="btn alt" data-act="cancelPending">Cancel</button></span></div>`}
  h+=`<div class="hero"><div><h2>${DAYN[dk]||'Weekend'}</h2><p class="sub">${list.length&&!showAll?'Hi '+esc(stu.name)+'! Tap an app to play.':(adult?'No apps are scheduled for today, so every app is shown.':'Tap an app to play.')}</p></div></div>
  ${list.length&&!showAll?`<div class="prog">${list.map(id=>`<i class="${countToday(stu,id)?'on':''}"></i>`).join('')}<span>${list.filter(id=>countToday(stu,id)).length} of ${list.length} done</span></div>`:''}
- <div class="grid">${apps.map((id,i)=>{const a=appById[id];const n=countToday(stu,id);return `<a class="tile${n?' fin':''}" href="${esc(launchUrl(a))}" ${/^shortcuts:/.test(launchUrl(a))?'':'target="_blank" rel="noopener"'} data-launch="${a.id}">${list.length&&!showAll?`<span class="n">${i+1}</span>`:''}${n?`<span class="done">${STAR.repeat(Math.min(n,3))}</span>`:''}${icon(a)}<span>${esc(a.name)}</span></a>`}).join('')}${(adult&&!vToday.all)||!adult?`<button class="tile weekTile" data-act="mine"><span class="mats">${FACE('like')}${FACE('unsure')}${FACE('dislike')}</span><span>My week</span><span class="small">Tell us what you think</span></button>`:''}</div>`;
+ <div class="grid">${apps.map((id,i)=>{const a=appById[id];const n=countToday(stu,id);const inner=`${list.length&&!showAll?`<span class="n">${i+1}</span>`:''}${n?`<span class="done">${STAR.repeat(Math.min(n,3))}</span>`:''}${icon(a)}<span>${esc(a.name)}</span>`;return cfg.find?`<button class="tile${n?' fin':''}" data-launch="${a.id}">${inner}</button>`:`<a class="tile${n?' fin':''}" href="${esc(launchUrl(a))}" ${/^shortcuts:/.test(launchUrl(a))?'':'target="_blank" rel="noopener"'} data-launch="${a.id}">${inner}</a>`}).join('')}${(adult&&!vToday.all)||!adult?`<button class="tile weekTile" data-act="mine"><span class="mats">${FACE('like')}${FACE('unsure')}${FACE('dislike')}</span><span>My week</span><span class="small">Tell us what you think</span></button>`:''}</div>`;
  if(adult){
  if(list.length)h+=`<p class="row" style="margin:16px 0"><button class="btn alt sm" data-act="toggleAll">${showAll?'Show today’s schedule only':'Show all apps'}</button></p>`;
  const recent=Object.values(sessions).filter(s=>s.student===stu.id&&localDay(new Date(s.start))===localDay()).sort((a,b)=>b.start-a.start);
@@ -405,13 +406,10 @@ function vSettings(stu){
  <label class="goal"><input type="checkbox" data-askv="1" ${cfg.askVoice===false?'':'checked'}><span><b>Ask the student how it went after each app</b><br><span class="small">Big faces (I liked it, Not sure, I didn't like it) and Easy, Just right or Tricky, before the adult check.</span></span></label>
  <label class="goal"><input type="checkbox" data-speak="1" ${cfg.speak===false?'':'checked'}><span><b>Read questions and choices out loud</b><br><span class="small">Uses the iPad's built-in voice.</span></span></label>
  <p class="small">The weekly talking mat is always on the Today screen as "My week".</p></div>
- <div class="card"><h3>How apps open</h3>
- <label class="goal"><input type="checkbox" id="directOn" data-direct="1" ${cfg.direct?'checked':''}><span><b>Open apps straight away</b><br><span class="small">Skips the App Store. Each iPad needs the "Open Step by Step" shortcut added first. Turn this off to go back to the App Store.</span></span></label>
- <details class="lhelp" style="margin:10px 0" ${cfg.direct?'':'open'}><summary>One Shortcut for all 20 apps (needs the Mac)</summary><ol><li>On the Mac, open the <b>App Stepby Step</b> folder on the Desktop.</li><li>Right-click <b>Open Step by Step.shortcut</b>, choose <b>Share</b>, then <b>AirDrop</b>, and pick this iPad.</li><li>On this iPad, tap <b>Add Shortcut</b>. Keep the name exactly <b>Open Step by Step</b>.</li><li>Come back to this screen and tap <b>Test with Same Same</b> below. If the iPad asks for permission, allow it.</li><li>If Same Same opens, tick <b>Open apps straight away</b> above.</li><li>After playing, switch back to this launcher yourself.</li></ol></details>
- <p class="small">This should open Same Same:</p><a class="btn sun" style="display:inline-flex;align-items:center;text-decoration:none" href="${esc(directUrl(appById['same-same']))}">Test with Same Same</a>
- <details class="lhelp" style="margin-top:14px"><summary>No Mac? Make one small Shortcut per app</summary><p class="small">Make these on the iPad, once per app the students use:</p><ol><li>Open the <b>Shortcuts</b> app and tap <b>+</b>.</li><li>Tap <b>Add Action</b>, search <b>Open App</b>, and add it.</li><li>Tap the blue word <b>App</b> and pick the Step by Step app, for example Same Same.</li><li>Tap the name at the top, choose <b>Rename</b>, and type <b>Open</b> plus the app's name, for example <b>Open Same Same</b>. Tap Done.</li></ol><p class="small">Then tap the button below. Each tile then runs its own Shortcut, which opens the app with no App Store. The first time, the iPad may ask to allow it: tap Open or Allow. Apps without a Shortcut yet can be set back to Usual under "Change how one app opens".</p>
- <div class="row" style="margin:10px 0"><button class="btn" data-act="allShort">Use my Shortcuts for every app</button><button class="btn alt" data-act="allUsual">Set every app back to Usual</button></div></details>
- <details style="margin-top:14px" ${window.appModesOpen?'open':''} ontoggle="window.appModesOpen=this.open"><summary style="cursor:pointer;min-height:44px;font-weight:600">Change how one app opens</summary><p class="small">Usual follows the switch above. Choose Own shortcut to use a shortcut you made yourself, and type its exact name.</p>
+ <div class="card"><h3>How apps open on this iPad</h3>
+ <label class="goal"><input type="radio" name="openHow" id="howShort" data-how="short" ${cfg.find?'':'checked'}><span><b>One tap, with Shortcuts</b><br><span class="small">Opens the app straight away. This iPad needs the Shortcuts app and one shortcut for each app. Apps that aren't connected yet go to the App Store.</span></span></label>
+ <label class="goal"><input type="radio" name="openHow" id="howFind" data-how="find" ${cfg.find?'checked':''}><span><b>Find the app (best for school iPads)</b><br><span class="small">Shows a big picture of the app for the student to find on the Home Screen. No Shortcuts or App Store needed. Tip: put the Step by Step apps together in one Home Screen folder.</span></span></label>
+ <details style="margin-top:14px" ${window.appModesOpen?'open':''} ontoggle="window.appModesOpen=this.open"><summary style="cursor:pointer;min-height:44px;font-weight:600">Change how one app opens</summary><p class="small">This only matters for One tap. Usual uses the connected shortcut if there is one. Choose Own shortcut to use a shortcut you made yourself, and type its exact name.</p>
  ${APPS.map(a=>{const l=cfg.launch[a.id]||{};return `<div class="app-line">${icon(a,1)}<b>${esc(a.name)}</b><select data-lmode="${a.id}" aria-label="Open with"><option value="">Usual</option><option value="store" ${l.mode==='store'?'selected':''}>App Store</option><option value="shortcut" ${l.mode==='shortcut'?'selected':''}>Own shortcut</option></select>${l.mode==='shortcut'?`<input type="text" data-lname="${a.id}" value="${esc(l.name||'Open '+a.name)}" aria-label="Shortcut name" style="width:170px">`:''}</div>`}).join('')}</details></div>
  <div class="card"><h3>Backup</h3><p class="small">Data is saved ${mode==='db'?'to this launcher online, so it is the same on any device you open it from':'in this browser only'}. Copy a backup to keep it safe or move it to another device.</p>
  <div class="row"><button class="btn alt" data-act="copyBackup">Copy backup</button><button class="btn alt" data-act="showImport">Restore from backup</button></div><div id="imp"></div></div>`}
@@ -474,9 +472,18 @@ function openVoice(s,after){const a=appById[s.app];const stu=cfg.students.find(x
  <div class="faces" role="group" aria-label="Easy or tricky">${Object.entries(EASE).map(([k,t])=>`<button class="face ${k}" data-ease="${k}" aria-pressed="${vDraft.ease===k}">${HILL(k)}${t}</button>`).join('')}</div>
  <div class="row" style="justify-content:space-between"><button class="btn" data-act="voiceDone">Done</button><button class="btn alt" data-act="voiceSkip">Skip</button></div>`;
  if(!D.open)D.showModal();setTimeout(()=>say(q1),250)}
+let finding=false;
+function openFind(a){const q='Find '+a.name;finding=true;
+ DB.innerHTML=`<div style="text-align:center"><div class="vq" style="justify-content:center;font-size:clamp(30px,5vw,42px)">${SPK(q)}<span>${esc(q)}</span></div>
+ <div style="display:grid;place-items:center;margin:14px 0"><span class="findIco">${icon(a)}</span></div>
+ <p style="font-size:21px;margin:0 0 16px">Go to the Home Screen. Tap the same picture. Come back here when you finish.</p>
+ <div class="row" style="justify-content:center"><button class="btn" data-act="findDone" style="font-size:22px;padding:12px 28px">I'm finished!</button><button class="btn alt" data-act="findCancel">Not this one</button></div></div>`;
+ if(!D.open)D.showModal();setTimeout(()=>say(q),250)}
+function closeFind(){finding=false;D.close()}
 function startCheck(){if(!pending)return;if(pending.voice||cfg.askVoice===false)openRate(pending);else openVoice(pending,p=>{lsSet(LS+'-pending',pending);render();openRate(p)})}
 
 const D=document.getElementById('dlg'),DB=document.getElementById('dlgBody');
+D.addEventListener('close',()=>{if(finding){finding=false;render()}});
 let draft=null;
 function openRate(s){const stu=cfg.students.find(x=>x.id===s.student)||student();const a=appById[s.app];draft=JSON.parse(JSON.stringify(s));draft.ratings=draft.ratings||{};
  if(draft.mins==null&&draft.start){draft.mins=Math.max(1,Math.round((Date.now()-draft.start)/60000))}
@@ -503,7 +510,7 @@ document.addEventListener('click',e=>{if(dragJustEnded){dragJustEnded=false;retu
  if(d.ease){vDraft.ease=vDraft.ease===d.ease?undefined:d.ease;if(!vDraft.ease)delete vDraft.ease;else say(EASE[d.ease]);t.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ease===vDraft.ease));return}
  if(d.fav){const v=voiceWk(student(),localDay(weekRange()[0]));v.fav=v.fav===d.fav?'':d.fav;if(v.fav){say(appById[d.fav].name+' is my favourite');flyStar()}saveCfg();render();return}
  if(d.tab){tab=d.tab;history.replaceState(null,'','#'+tab);render();return}
- if(d.launch){const stu=student();pending={id:uid(),student:stu.id,app:d.launch,start:Date.now()};lsSet(LS+'-pending',pending);watchLaunch(appById[d.launch]);return}
+ if(d.launch){const stu=student();pending={id:uid(),student:stu.id,app:d.launch,start:Date.now()};lsSet(LS+'-pending',pending);if(cfg.find)openFind(appById[d.launch]);else watchLaunch(appById[d.launch]);return}
  if(d.r){const[c,v]=d.r.split('|');draft.ratings[c]=draft.ratings[c]===+v?undefined:+v;if(draft.ratings[c]===undefined)delete draft.ratings[c];t.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t&&draft.ratings[c]===+v));return}
  if(d.edit){openRate(sessions[d.edit]);return}
  if(d.up){const[dd,i]=d.up.split(':');const l=sched(student())[dd];if(+i>0){[l[i-1],l[i]]=[l[i],l[i-1]];saveCfg();render()}return}
@@ -514,6 +521,8 @@ document.addEventListener('click',e=>{if(dragJustEnded){dragJustEnded=false;retu
  const act=d.act;if(!act)return;  if(act==='lcopy'){copy(SAFARI_URL);return}  if(act==='allShort'||act==='allUsual'){APPS.forEach(a=>{const l=cfg.launch[a.id]||{};if(act==='allShort')cfg.launch[a.id]={mode:'shortcut',name:l.name||'Open '+a.name};else delete cfg.launch[a.id]});window.appModesOpen=true;saveCfg();render();toast(act==='allShort'?'Every app now opens with its own Shortcut':'Every app is back to Usual');return}
  if(act==='rate'){openRate(pending)}
  else if(act==='voice'){startCheck()}
+ else if(act==='findDone'){closeFind();render();startCheck()}
+ else if(act==='findCancel'){closeFind();pending=null;lsSet(LS+'-pending',null);render()}
  else if(act==='snap'){tab='snap';history.replaceState(null,'','#snap');render();window.scrollTo(0,0);snapBarTimer()}
  else if(act==='snapBack'){tab='review';history.replaceState(null,'','#review');render()}
  else if(act==='askVoice'){const dr=draft;openVoice(dr,x=>openRate(x))}
@@ -546,12 +555,12 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;const stu=st
  else if(d.judge||d.jnote!==undefined){const k=d.judge||d.jnote;const wk=localDay(weekRange()[0]);const J=((cfg.judge[stu.id]=cfg.judge[stu.id]||{})[wk]=cfg.judge[stu.id][wk]||{});J[k]=J[k]||{};if(d.judge)J[k].level=+t.value;else J[k].note=t.value;saveCfg()}
  else if(d.sname){const s=cfg.students.find(x=>x.id===d.sname);s.name=t.value.trim()||s.name;saveCfg();render()}
  else if(d.sstage){cfg.students.find(x=>x.id===d.sstage).stage=t.value;saveCfg();render()}
- else if(d.direct){cfg.direct=t.checked;saveCfg();render()}
+ else if(d.how){cfg.find=d.how==='find';saveCfg();render()}
  else if(d.lmode){cfg.launch[d.lmode]={mode:t.value,name:(cfg.launch[d.lmode]||{}).name||'Open '+appById[d.lmode].name};saveCfg();render()}
  else if(d.lname){cfg.launch[d.lname].name=t.value.trim();saveCfg()}
 });
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;if(f.dataset.form==='addStu'){const n=f.n.value.trim();if(!n)return;const s={id:uid(),name:n,stage:f.s.value.slice(-1)};cfg.students.push(s);cur=s.id;lsSet(LS+'-cur',cur);saveCfg();render();toast(n+' added')}});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&pending&&!sessions[pending.id]&&Date.now()-pending.start>20000&&!D.open&&tab==='today'){render();startCheck()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&pending&&!sessions[pending.id]&&Date.now()-pending.start>20000&&(!D.open||finding)&&tab==='today'){if(finding)closeFind();render();startCheck()}});
 function placeCard(id,z){const v=voiceWk(student(),localDay(weekRange()[0]));if(z==='tray')delete v.mat[id];else{v.mat[id]=z;say(FEEL[z])}vSel=null;saveCfg();render()}
 let drag=null,dragJustEnded=false;
 document.addEventListener('pointerdown',e=>{const c=e.target.closest('[data-card]');if(!c)return;drag={id:c.dataset.card,x:e.clientX,y:e.clientY,el:c,g:null}});
