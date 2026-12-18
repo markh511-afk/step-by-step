@@ -59,6 +59,10 @@ table{border-collapse:collapse;width:100%;font-size:16px}th,td{border:1px solid 
 @media print{.ponly{display:block}header,.np,#toast,dialog{display:none!important}main{padding:0;max-width:none;display:block}body{font-size:12pt}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}table{font-size:11pt}.paper{gap:8px}.paper{overflow:visible}.paper table{font-size:9.5pt;min-width:0}.paper tr{height:6.9mm}.paper .grp{break-after:avoid}.paper .newpage{break-before:page}.paper h1{font-size:17pt}}
 .face{width:46px;height:46px}.opts.faces button{display:grid;justify-items:center;align-content:center;gap:6px}
 .ask{text-align:center;justify-items:center;gap:26px}.ask .ic{width:120px;height:120px;border-radius:27px;font-size:42px}.ask .opts{width:100%}.ask .opts button{min-height:190px;font-size:21px}.ask .face{width:min(110px,22vw);height:auto;aspect-ratio:1}
+.stu{display:grid;gap:26px;justify-items:center;text-align:center}.stu h2{font-size:30px}.stu .ask{display:grid;width:100%}.stu .tiles{width:100%;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.stu .tile{font-size:17px;padding:16px 6px}.stu .tile .ic{width:92px;height:92px;border-radius:21px}
+.stu .tile[aria-pressed=true]{background:var(--main);border-color:var(--main);color:#fff}
+.steps{display:flex;gap:12px;width:100%;justify-content:space-between}.steps button{min-height:60px;min-width:130px;font-size:19px}
+.mat{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%}.mat>div{border:2px solid var(--line);border-radius:18px;padding:12px 8px;display:grid;gap:10px;align-content:start;justify-items:center;min-height:240px}.mat .tile{width:100%;font-size:15px;padding:10px 4px}.mat .tile .ic{width:60px;height:60px;border-radius:14px}
 </style>
 </head>
 <body>
@@ -92,7 +96,8 @@ try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(!Array.isAr
 let tt;const toast=m=>{const t=$('#toast');($('#dlg').open?$('#dlg'):document.body).append(t);t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3500)};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){toast('Not saved. Private Browsing may be on, or the iPad may be full.');return false}};
 const V=()=>S.visits.find(v=>v.id==S.id);
-const go=(view,id=S.id)=>{S.view=view;S.id=id;save();render();scrollTo(0,0)};
+const hush=()=>{try{speechSynthesis.cancel()}catch(e){}};
+const go=(view,id=S.id)=>{hush();S.view=view;S.id=id;save();render();scrollTo(0,0)};
 const icon=(a,s='')=>Object.hasOwn(ICONS,a)?`<img class="ic ${s}" src="${ICONS[a]}" alt="">`:`<span class="ic ${s}" aria-hidden="true">${esc(a.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase())}</span>`;
 const sawStudent=e=>e.who!='staff';
 const missing=e=>[!e.who&&'who saw it',sawStudent(e)&&!e.eng&&'engagement'].filter(Boolean);
@@ -101,15 +106,15 @@ const heading=v=>[v.school||'School visit',v.student].filter(Boolean).join(', ')
 
 function render(){
  if(S.view!='home'&&S.view!='paper'&&!V())S.view='home';
- const [top,main]={home,visit,summary,paper}[S.view]();
+ const [top,main]={home,visit,summary,paper,student}[S.view]();
  $('#top').innerHTML=top;$('#main').innerHTML=main;
 }
 const home=()=>[`<h1>School visit log</h1>`,
  `<section><div class="bar"><button class="go" data-act="new">Start a new visit</button><button data-go="paper">Blank paper form</button></div></section>
  <section><h2>My visits</h2>${S.visits.length?`<div class="rows">${[...S.visits].sort((a,b)=>b.date.localeCompare(a.date)||b.at-a.at).map(v=>`<button class="row" data-open="${esc(v.id)}"><span><b>${esc(heading(v))}</b><small class="mute">${esc(nice(v.date))}, ${v.apps.length} ${v.apps.length==1?'app':'apps'}</small></span></button>`).join('')}</div>`:'<p class="mute">No visits yet. During a visit, tap each app as you show it.</p>'}</section>
- <p class="mute">Visits are saved only on this iPad. Clearing Safari’s website data erases them.</p>`];
+ <p class="mute">Visits are saved only on this iPad. Clearing Safari’s website data erases them.<br>Version 3, with student evaluation</p>`];
 function visit(){const v=V(),has=a=>v.apps.some(e=>e.app==a),groups={...CATALOG,...(S.own.length?{'My added apps':S.own}:{})};
- return [`<div><h1>${esc(heading(v))}</h1><p>${esc(nice(v.date))}</p></div><div class="bar"><button data-go="home">My visits</button><button data-act="details">Details</button><button class="go" data-go="summary">Summary</button></div>`,
+ return [`<div><h1>${esc(heading(v))}</h1><p>${esc(nice(v.date))}</p></div><div class="bar"><button data-go="home">My visits</button><button data-act="details">Details</button><button data-go="summary">Summary</button><button class="go" data-act="student">Student evaluation</button></div>`,
  `${v.apps.length?`<section><h2>Shown so far</h2><div class="rows">${v.apps.map(e=>{const m=missing(e);return `<button class="row" data-app="${esc(e.app)}">${icon(e.app,'s')}<span><b>${esc(e.app)}</b>${status(e)?`<small>${status(e)}</small>`:''}${m.length?`<small class="todo">Add ${m.join(' and ')}</small>`:''}${e.note?`<small class="mute">${esc(e.note)}</small>`:''}</span></button>`}).join('')}</div></section>`:'<h2>Tap each app as you show it</h2>'}
  ${Object.entries(groups).map(([g,l])=>`<section><h3>${g}</h3><div class="tiles">${l.map(a=>`<button class="tile ${has(a)?'done':''}" data-app="${esc(a)}" ${has(a)?`aria-label="${esc(a)}, shown"`:''}>${icon(a)}<span>${esc(a)}</span></button>`).join('')}</div></section>`).join('')}
  <form id="addApp"><label for="newApp">Another app<span class="bar"><input id="newApp" maxlength="40" autocomplete="off" placeholder="App name" style="flex:1"><button>Add</button></span></label></form>`]}
@@ -120,13 +125,30 @@ const engT=e=>!sawStudent(e)?'Not shown to student':lab(ENG,e.eng)||'Not recorde
 const voiceT=e=>!sawStudent(e)?'Not shown to student':lab(VOICE,e.voice)||'Not recorded';
 function summary(){const v=V();
  return [`<h1>Summary</h1><div class="bar"><button data-go="visit">Back to apps</button><button data-go="home">My visits</button></div>`,
- `<div class="bar np"><button class="go" data-act="copy">Copy for the SETT</button><button data-act="print">Print</button></div>
- <div class="sheet"><h2>First visit: apps tried</h2><div class="facts"><span><b>School:</b> ${esc(v.school)||'Not entered'}</span><span><b>Student:</b> ${esc(v.student)||'Not entered'}</span><span><b>Date:</b> ${esc(nice(v.date))}</span></div>
+ `<div class="bar np"><button data-act="student">Student evaluation</button><button class="go" data-act="copy">Copy for the SETT</button><button data-act="print">Print</button></div>
+ <div class="sheet"><h2>First visit: apps tried</h2><div class="facts"><span><b>School:</b> ${esc(v.school)||'Not entered'}</span><span><b>Student:</b> ${esc(v.student)||'Not entered'}</span><span><b>Date:</b> ${esc(nice(v.date))}</span>${v.fav?`<span><b>Student’s favourite:</b> ${esc(v.fav)}</span>`:''}</div>
  ${v.apps.length?`<table><thead><tr><th>App</th><th>Shown to</th><th>Student engagement</th><th>Student’s view</th><th>Note</th></tr></thead><tbody>${ranked(v).map(e=>`<tr><td><b>${esc(e.app)}</b></td><td>${whoT(e)}</td><td>${engT(e)}</td><td>${voiceT(e)}</td><td>${esc(e.note)}</td></tr>`).join('')}</tbody></table>`:'<p>No apps recorded yet.</p>'}
  <label for="vnote" class="np">Anything else to remember?<textarea id="vnote" rows="4" placeholder="Use initials, not full names">${esc(v.note)}</textarea></label>
  <div id="pnote" class="ponly" ${v.note?'':'hidden'}><h3>Other notes</h3><p class="out">${esc(v.note)}</p></div></div>
  <div class="np"><button class="red" data-act="askDel">Delete this visit</button></div>`]}
-const asText=v=>`FIRST VISIT: APPS TRIED\nSchool: ${v.school||'Not entered'}\nStudent: ${v.student||'Not entered'}\nDate: ${nice(v.date)}\n\n`+(ranked(v).map(e=>`${e.app}\nShown to: ${whoT(e)}\nStudent engagement: ${engT(e)}\nStudent’s view: ${voiceT(e)}${e.note?.trim()?'\nNote: '+e.note.trim():''}`).join('\n\n')||'No apps recorded.')+(v.note?.trim()?'\n\nOther notes\n'+v.note.trim():'');
+const asText=v=>`FIRST VISIT: APPS TRIED\nSchool: ${v.school||'Not entered'}\nStudent: ${v.student||'Not entered'}\nDate: ${nice(v.date)}${v.fav?'\nStudent’s favourite: '+v.fav:''}\n\n`+(ranked(v).map(e=>`${e.app}\nShown to: ${whoT(e)}\nStudent engagement: ${engT(e)}\nStudent’s view: ${voiceT(e)}${e.note?.trim()?'\nNote: '+e.note.trim():''}`).join('\n\n')||'No apps recorded.')+(v.note?.trim()?'\n\nOther notes\n'+v.note.trim():'');
+// Student evaluation: one app at a time, then a favourite, then a mat of all the answers.
+const SAY={like:'I like it',ok:'Not sure',no:'I don’t like it'};
+const seen=v=>v.apps.filter(sawStudent);
+const stepNow=()=>Math.max(0,Math.min(S.step||0,seen(V()).length+1));
+const question=()=>{const l=seen(V()),i=stepNow();return !l.length?'':i<l.length?'What do you think of '+l[i].app+'?':i==l.length?'Which one is your favourite?':'Thank you!'};
+function speak(...lines){hush();if(S.mute)return;try{const vs=speechSynthesis.getVoices(),vo=vs.find(x=>/en[-_]AU/i.test(x.lang))||vs.find(x=>/^en/i.test(x.lang));lines.filter(Boolean).forEach(t=>{const u=new SpeechSynthesisUtterance(t);u.rate=.85;u.lang='en-AU';if(vo)u.voice=vo;speechSynthesis.speak(u)})}catch(e){}}
+const readStep=()=>speak(question(),...(stepNow()<seen(V()).length?Object.values(SAY):[]));
+const toStep=n=>{S.step=n;save();render();scrollTo(0,0);readStep()};
+function student(){const v=V(),l=seen(v),i=stepNow(),e=l[i];
+ const top=`<h1>Student evaluation</h1><div class="bar"><button data-act="mute" aria-pressed="${!S.mute}">Sound ${S.mute?'off':'on'}</button><button data-go="visit">Back to apps</button></div>`;
+ if(!l.length)return [top,`<section><h2>No apps to ask about yet</h2><p>Go back and tap each app you showed the student. Apps shown only to staff are left out.</p><div><button class="go" data-go="visit">Back to apps</button></div></section>`];
+ const steps=(next,lab)=>`<div class="steps"><button data-step="${i-1}" ${i?'':'style="visibility:hidden"'}>Back</button><button class="go" ${next}>${lab}</button></div>`;
+ const listen='<button data-act="listen">Listen</button>';
+ if(i<l.length)return [top,`<div class="stu"><p class="mute">${i+1} of ${l.length}</p><div class="ask">${icon(e.app)}<h2>${esc(question())}</h2><div class="opts faces">${VOICE.map(o=>`<button data-rate="${o[0]}" aria-pressed="${e.voice==o[0]}">${face(o[0])}${SAY[o[0]]}</button>`).join('')}</div></div>${listen}${steps(`data-step="${i+1}"`,'Next')}</div>`];
+ if(i==l.length)return [top,`<div class="stu"><h2>${question()}</h2><div class="tiles">${l.map(x=>`<button class="tile" data-fav="${esc(x.app)}" aria-pressed="${v.fav==x.app}">${icon(x.app)}<span>${esc(x.app)}</span></button>`).join('')}</div>${listen}${steps(`data-step="${i+1}"`,'Next')}</div>`];
+ const tile=x=>`<button class="tile" data-step="${l.indexOf(x)}">${icon(x.app)}<span>${esc(x.app)}</span></button>`,left=l.filter(x=>!x.voice);
+ return [top,`<div class="stu"><h2>Thank you!</h2>${v.fav?`<p><b>My favourite:</b> ${esc(v.fav)}</p>`:''}<div class="mat">${VOICE.map(o=>`<div>${face(o[0])}<b>${SAY[o[0]]}</b>${l.filter(x=>x.voice==o[0]).map(tile).join('')}</div>`).join('')}</div>${left.length?`<h3>Not answered</h3><div class="tiles">${left.map(tile).join('')}</div>`:''}<p class="mute">Tap an app to change the answer.</p>${steps('data-go="summary"','Finished')}</div>`]}
 function paper(){const cells='<td></td>'.repeat(9),row=a=>`<tr><td>${esc(a)}</td>${cells}</tr>`,ln=w=>`<span class="blank" style="width:${w}px"></span>`;
  const all=Object.entries({...CATALOG,...(S.own.length?{'My added apps':S.own}:{})});
  return [`<h1>Blank paper form</h1><div class="bar"><button data-go="home">My visits</button><button class="go" data-act="print">Print</button></div>`,
@@ -150,9 +172,10 @@ const studentParts=e=>['#f-eng','#f-voice','#askBtn'].forEach(q=>{const n=$(q);i
 const entry=()=>V().apps.find(e=>e.app==cur);
 const ACT={
  new:()=>details(),details:()=>details(V()),close:()=>$('#dlg').close(),print:()=>print(),
- ask(){const e=entry();show(`<div class="box ask">${icon(cur)}<h2 id="dt">What do you think of ${esc(cur)}?</h2><div class="opts faces">${VOICE.map(o=>`<button data-set="voice" data-v="${o[0]}" aria-pressed="${e.voice==o[0]}">${face(o[0])}${{like:'I like it',ok:'Not sure',no:'I don’t like it'}[o[0]]}</button>`).join('')}</div><button data-act="back">Finished</button></div>`)},
+ student(){S.view='student';toStep(0)},listen(){const m=S.mute;S.mute=false;readStep();S.mute=m},mute(){S.mute=!S.mute;hush();save();render()},
+ ask(){const e=entry();show(`<div class="box ask">${icon(cur)}<h2 id="dt">What do you think of ${esc(cur)}?</h2><div class="opts faces">${VOICE.map(o=>`<button data-set="voice" data-v="${o[0]}" aria-pressed="${e.voice==o[0]}">${face(o[0])}${SAY[o[0]]}</button>`).join('')}</div><button data-act="back">Finished</button></div>`)},
  back:()=>openApp(cur),
- remove(){const v=V();v.apps=v.apps.filter(e=>e.app!=cur);save();$('#dlg').close()},
+ remove(){const v=V();v.apps=v.apps.filter(e=>e.app!=cur);if(v.fav==cur)v.fav='';save();$('#dlg').close()},
  forget(){S.own=S.own.filter(a=>a!=cur);ACT.remove()},
  askDel(){show(`<div class="box"><h2 id="dt">Delete this visit?</h2><p>${esc(heading(V()))}, ${esc(nice(V().date))}. This cannot be undone.</p><div class="bar"><button data-act="close">Keep it</button><button class="red" data-act="del">Delete it</button></div></div>`)},
  del(){S.visits=S.visits.filter(v=>v.id!=S.id);S.view='home';S.id=null;save();$('#dlg').close();scrollTo(0,0)},
@@ -160,7 +183,10 @@ const ACT={
 };
 document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.go)go(d.go);else if(d.open)go('visit',d.open);else if(d.app)openApp(d.app);else if(d.act)ACT[d.act]();
- else if(d.set){const e=entry();e[d.set]=e[d.set]==d.v?'':d.v;if(!sawStudent(e))e.eng=e.voice='';save();
+ else if(d.step)toStep(+d.step);
+ else if(d.rate){const e=seen(V())[stepNow()];e.voice=e.voice==d.rate?'':d.rate;save();render();if(e.voice)speak(SAY[e.voice])}
+ else if(d.fav){const v=V();v.fav=v.fav==d.fav?'':d.fav;save();render();if(v.fav)speak(v.fav)}
+ else if(d.set){const e=entry();e[d.set]=e[d.set]==d.v?'':d.v;if(!sawStudent(e)){e.eng=e.voice='';if(V().fav==cur)V().fav=''}save();
   $('#dlg').querySelectorAll('[data-set]').forEach(x=>x.setAttribute('aria-pressed',e[x.dataset.set]==x.dataset.v));studentParts(e)}});
 document.addEventListener('input',ev=>{const t=ev.target;if(t.id=='note'){entry().note=t.value;save()}
  else if(t.id=='vnote'){V().note=t.value;save();$('#pnote').hidden=!t.value.trim();$('#pnote .out').textContent=t.value}});
